@@ -275,3 +275,13 @@ test('tela da conta mostra o Pix da pessoa e o WhatsApp de atendimento', async (
   assert.match(page, /Mandar comprovante/);
   assert.match((await client()('/')).text, /wa\.me\/5511900000000\?text=/);
 });
+
+test('docs/ está igual ao que o código gera', () => {
+  const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'retoma-')), docs = path.join(__dirname, '../docs');
+  require('../paginas').build(out);
+  for (const f of fs.readdirSync(out, { recursive: true })) {
+    if (fs.statSync(path.join(out, f)).isFile()) assert.ok(fs.readFileSync(path.join(out, f)).equals(fs.readFileSync(path.join(docs, f))), f + ': rode npm run paginas');
+  }
+  fs.rmSync(out, { recursive: true });
+});

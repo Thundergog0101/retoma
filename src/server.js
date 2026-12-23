@@ -10,7 +10,7 @@ const SESSION_DAYS = 30;
 const TRIAL_DAYS = 14;
 const PUBLIC = path.join(__dirname, '..', 'public');
 const STATIC = {
-  '/style.css': 'text/css; charset=utf-8', '/app.js': 'text/javascript; charset=utf-8', '/sw.js': 'text/javascript; charset=utf-8',
+  '/style.css': 'text/css; charset=utf-8', '/app.js': 'text/javascript; charset=utf-8', '/form.js': 'text/javascript; charset=utf-8', '/sw.js': 'text/javascript; charset=utf-8',
   '/manifest.webmanifest': 'application/manifest+json', '/favicon.svg': 'image/svg+xml',
   '/icon-180.png': 'image/png', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon-mask-512.png': 'image/png',
 };

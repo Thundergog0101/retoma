@@ -6,6 +6,12 @@ O cliente recebe um link no WhatsApp, abre no celular e aprova ou recusa. A empr
 
 ![Painel do Retoma com a lista de quem chamar hoje](docs/painel.png)
 
+## Teste agora
+
+https://thundergog0101.github.io/retoma/
+
+A versão de teste é grátis, funciona sem cadastro e guarda os dados só no aparelho. Ela não mostra quem abriu o link; a resposta do cliente chega pelo WhatsApp da empresa.
+
 ## O que faz
 
 - Orçamento com itens, desconto e validade
@@ -26,6 +32,8 @@ npm start
 ```
 
 Abra http://localhost:3000. Para rodar os testes: `npm test`.
+
+`npm run paginas` gera a versão de teste na pasta `docs/`.
 
 ## Colocar no ar
 

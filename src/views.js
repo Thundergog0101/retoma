@@ -12,7 +12,7 @@ function page(title, body, { user = null, cls = '', bare = false, desc = '' } = 
     ? `<header class="top"><a class="logo" href="/painel">Retoma</a><nav><a href="/painel">Painel</a><a href="/orcamentos">Orçamentos</a><a href="/conta">Conta</a><form method="post" action="/sair"><button class="link">Sair</button></form></nav></header>`
     : `<header class="top"><a class="logo" href="/">Retoma</a><nav><a href="/entrar">Entrar</a><a class="btn small" href="/criar-conta">Testar grátis</a></nav></header>`;
   const foot = bare ? '' : '<footer class="foot"><a href="/termos">Termos</a><a href="/privacidade">Privacidade</a></footer>';
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(title)}</title>${desc ? `<meta name="description" content="${esc(desc)}">` : '<meta name="robots" content="noindex">'}<link rel="icon" href="/favicon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Retoma"><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head><body class="${cls}">${nav}<main>${body}</main>${foot}</body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(title)}</title>${desc ? `<meta name="description" content="${esc(desc)}">` : '<meta name="robots" content="noindex">'}<link rel="icon" href="/favicon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Retoma"><link rel="stylesheet" href="/style.css"><script src="/form.js" defer></script><script src="/app.js" defer></script></head><body class="${cls}">${nav}<main>${body}</main>${foot}</body></html>`;
 }
 
 const simple = (title, text, user) => page(title, `<section class="narrow"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="btn" href="/">Voltar ao início</a></p></section>`, { user });
@@ -116,16 +116,17 @@ const itemsTable = (q) => {
   ${q.discount ? `<p class="sum">Desconto <span>${money(-q.discount)}</span></p>` : ''}<p class="sum strong">Total <span>${money(q.total)}</span></p>`;
 };
 
-function quoteDetail({ user, q, link, msg, now, active }) {
+// `local`: the free version has no server, so it cannot know who opened the link.
+function quoteDetail({ user, q, link, msg, now, active, local = false }) {
   const open = q.status === 'aberto';
   const lateFirst = !q.sent_at && c.isExpired(q, now);
   const send = !active ? `<p class="alert">Seu acesso terminou em ${brDate(user.paid_until)}. Para editar ou chamar o cliente, <a href="/conta">assine o plano</a>.</p>`
     : lateFirst ? `<p class="alert">Este orçamento venceu antes de ser enviado. <a href="/orcamentos/${q.id}/editar">Mude a validade</a> para enviar.</p>`
-    : `<section class="card"><h2>${q.contacts ? 'Próxima mensagem' : 'Enviar ao cliente'}</h2><p class="msg">${esc(msg)}</p><div class="actions">${waButton(q, c.waLink(q.client_phone, msg), q.contacts ? 'Chamar no WhatsApp' : 'Enviar no WhatsApp')}<button class="btn ghost" data-copy="${esc(link)}">Copiar link</button></div><p class="muted">Só conta como enviado, e só mostra quem abriu, quando você usa o botão do WhatsApp.</p></section>`;
+    : `<section class="card"><h2>${q.contacts ? 'Próxima mensagem' : 'Enviar ao cliente'}</h2><p class="msg">${esc(msg)}</p><div class="actions">${waButton(q, c.waLink(q.client_phone, msg), q.contacts ? 'Chamar no WhatsApp' : 'Enviar no WhatsApp')}<button class="btn ghost" data-copy="${esc(link)}">Copiar link</button></div><p class="muted">${local ? 'Só conta como enviado quando você usa o botão do WhatsApp. A resposta do cliente chega no seu WhatsApp: depois marque aqui.' : 'Só conta como enviado, e só mostra quem abriu, quando você usa o botão do WhatsApp.'}</p></section>`;
   return page(q.client, `<div class="head"><div><h1>${esc(q.client)}</h1><p class="muted">${esc(q.title)} · ${phoneFmt(q.client_phone)}</p></div>${tag(q, now)}</div>
   ${open ? send : ''}
   <section class="card">${itemsTable(q)}${q.notes ? `<p class="notes">${esc(q.notes)}</p>` : ''}</section>
-  <dl class="facts"><div><dt>Válido até</dt><dd>${brDate(q.valid_until)}</dd></div><div><dt>Mensagens</dt><dd>${q.contacts}</dd></div><div><dt>Cliente abriu</dt><dd>${q.views ? `${q.views}x, última ${when(q.last_view)}` : 'Ainda não'}</dd></div>
+  <dl class="facts"><div><dt>Válido até</dt><dd>${brDate(q.valid_until)}</dd></div><div><dt>Mensagens</dt><dd>${q.contacts}</dd></div>${local ? '' : `<div><dt>Cliente abriu</dt><dd>${q.views ? `${q.views}x, última ${when(q.last_view)}` : 'Ainda não'}</dd></div>`}
   ${open ? `<div><dt>Chamar em</dt><dd>${q.next_contact ? brDate(q.next_contact) : 'Sem data'}</dd></div>` : `<div><dt>Resposta</dt><dd>${when(q.decided_at)}${q.decided_by ? `, ${esc(q.decided_by)}` : ''}</dd></div>`}</dl>
   ${q.reason ? `<p><strong>Motivo:</strong> ${esc(q.reason)}</p>` : ''}
   ${open ? `<section class="manage">${q.sent_at ? `<form method="post" action="/orcamentos/${q.id}/adiar" class="inline"><label>Mudar data de contato<input type="date" name="date" min="${c.today(now)}" value="${esc(q.next_contact)}"></label><button class="btn ghost">Salvar</button></form>` : ''}
@@ -163,11 +164,11 @@ function account({ user, active, cfg, error, ok }) {
 
 const contact = (cfg) => (cfg.support ? `<a href="https://wa.me/${esc(cfg.support)}">WhatsApp do Retoma</a>` : 'canal de atendimento informado na contratação');
 
-const install = (user) => page('Instalar o app', `<section class="narrow prose"><h1>Retoma na tela do celular</h1>
+const install = (user, local = false) => page('Instalar o app', `<section class="narrow prose"><h1>Retoma na tela do celular</h1>
   <button class="btn big" id="install" hidden>Instalar agora</button>
   <h2>iPhone e iPad</h2><ol><li>Abra esta página no Safari.</li><li>Toque em Compartilhar, o quadrado com a seta para cima.</li><li>Escolha Adicionar à Tela de Início e toque em Adicionar.</li></ol>
   <h2>Android</h2><ol><li>Abra esta página no Chrome.</li><li>Toque no menu de três pontos.</li><li>Escolha Adicionar à tela inicial ou Instalar app.</li></ol>
-  <p class="muted">O app usa a internet para mostrar seus orçamentos sempre atualizados.</p></section>`, { user });
+  <p class="muted">${local ? 'No iPhone, o app instalado guarda os dados separado do Safari. Instale antes de criar o primeiro orçamento ou leve uma cópia pela página Conta.' : 'O app usa a internet para mostrar seus orçamentos sempre atualizados.'}</p></section>`, { user });
 
 const offline = () => page('Sem internet', '<section class="narrow"><h1>Sem internet</h1><p>Confira a conexão e tente de novo. Seus orçamentos estão salvos.</p><p><a class="btn" href="/painel">Tentar de novo</a></p></section>', { bare: true });
 
@@ -185,4 +186,4 @@ const terms = (cfg, user) => page('Termos', `<section class="narrow prose"><h1>T
   <h2>Aprovação</h2><p>A aprovação registra nome, data e hora informados por quem abriu o link. Ela não confere a identidade da pessoa.</p>
   <h2>Cancelamento</h2><p>Você pode cancelar quando quiser. Fale com a gente: ${contact(cfg)}.</p></section>`, { user });
 
-module.exports = { landing, auth, dashboard, list, quoteForm, quoteDetail, publicQuote, account, privacy, terms, simple, install, offline };
+module.exports = { page, esc, phoneFmt, itemsTable, landing, auth, dashboard, list, quoteForm, quoteDetail, publicQuote, account, privacy, terms, simple, install, offline };
