@@ -22,7 +22,8 @@ function createApp(opts = {}) {
   const cookieName = secure ? '__Host-sid' : 'sid';
   const db = opts.db || openDb(opts.dbFile || path.join(__dirname, '..', 'data', 'retoma.db'));
   const clock = opts.clock || (() => new Date());
-  const cfg = { price: opts.price || '39', payUrl: opts.payUrl || '', support: opts.support || '', baseUrl };
+  const cfg = { price: opts.price || '39', payUrl: opts.payUrl || '', support: opts.support || '', pix: opts.pix?.key ? opts.pix : null, baseUrl };
+  if (cfg.pix && !(c.parseDecimal(cfg.price, 2) > 0 && cfg.pix.name && cfg.pix.city)) throw new Error('Para receber por Pix, defina PRICE, PIX_KEY, PIX_NAME e PIX_CITY.');
   const DUMMY = c.hashPassword('x'); // equalises timing for unknown e-mails
 
   const one = (sql, ...a) => db.prepare(sql).get(...a);
@@ -345,7 +346,7 @@ if (require.main === module) {
   const port = Number(e.PORT) || 3000;
   if (e.NODE_ENV === 'production' && !/^https:\/\//.test(e.BASE_URL || '')) { console.error('Defina BASE_URL com https:// em produção.'); process.exit(1); }
   if (e.NODE_ENV === 'production' && !/^55\d{10,11}$/.test(e.SUPPORT_WHATSAPP || '')) { console.error('Defina SUPPORT_WHATSAPP (55 + DDD + número): os termos prometem um canal de atendimento.'); process.exit(1); }
-  const { server, db } = createApp({ baseUrl: e.BASE_URL || `http://localhost:${port}`, dbFile: e.DB_FILE, trustProxy: e.TRUST_PROXY === '1', price: e.PRICE, payUrl: e.PAY_URL, support: e.SUPPORT_WHATSAPP });
+  const { server, db } = createApp({ baseUrl: e.BASE_URL || `http://localhost:${port}`, dbFile: e.DB_FILE, trustProxy: e.TRUST_PROXY === '1', price: e.PRICE, payUrl: e.PAY_URL, support: e.SUPPORT_WHATSAPP, pix: { key: e.PIX_KEY, name: e.PIX_NAME, city: e.PIX_CITY } });
   server.listen(port, e.HOST || '127.0.0.1', () => console.log(`Retoma em http://localhost:${port}`));
   const stop = () => { server.close(() => { db.close(); process.exit(0); }); server.closeIdleConnections(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);

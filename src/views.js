@@ -28,11 +28,13 @@ const tag = (q, now) => { const [t, k] = status(q, now); return `<span class="ta
 
 const waButton = (q, href, label) => `<a class="btn wa" href="${esc(href)}" target="_blank" rel="noopener" data-contact="/orcamentos/${q.id}/contato">${label}</a>`;
 
+const wa = (cfg, text) => `https://wa.me/${cfg.support}?text=${encodeURIComponent(text)}`;
+
 function landing(cfg) {
   return page('Retoma: recupere orçamentos parados', `
   <section class="hero"><div><h1>O cliente pediu orçamento e sumiu?</h1>
   <p class="lead">O Retoma mostra quem abriu o seu orçamento e quem você precisa chamar hoje. A mensagem do WhatsApp já vem pronta.</p>
-  <p><a class="btn big" href="/criar-conta">Testar 14 dias grátis</a></p><p class="muted">Sem cartão de crédito.</p></div>
+  <p><a class="btn big" href="/criar-conta">Testar 14 dias grátis</a></p><p class="muted">Sem cartão de crédito.</p>${cfg.support ? `<p><a href="${esc(wa(cfg, 'Oi! Vi o site do Retoma e quero saber mais.'))}" target="_blank" rel="noopener">Tirar dúvidas no WhatsApp</a></p>` : ''}</div>
   <div class="demo" aria-label="Exemplo da fila do dia"><p class="demo-title">Chamar hoje <span class="muted">(exemplo)</span></p>
     <div class="row"><div><strong>Cliente A</strong><span>Instalação de 3 splits</span></div><div><strong>R$ 4.850,00</strong><span class="tag hot">Cliente abriu</span></div></div>
     <div class="row"><div><strong>Cliente B</strong><span>Box e espelho</span></div><div><strong>R$ 2.190,00</strong><span class="tag">Enviado</span></div></div>
@@ -147,7 +149,9 @@ function publicQuote(q, { expired, error, owner }) {
 }
 
 function account({ user, active, cfg, error, ok }) {
-  const pay = /^https:\/\//.test(cfg.payUrl) ? `<a class="btn" href="${esc(cfg.payUrl)}" rel="noopener">Assinar por R$ ${esc(cfg.price)}/mês</a>`
+  const code = cfg.pix && c.pixCode({ ...cfg.pix, cents: c.parseDecimal(cfg.price, 2), txid: 'RETOMA' + user.id });
+  const pay = code ? `<p>Pague R$ ${esc(cfg.price)} por Pix e use por mais 30 dias.</p><ol><li>Copie o código.</li><li>No app do banco, escolha Pix copia e cola.</li><li>Confira se quem recebe é ${esc(cfg.pix.name)} e pague.</li>${cfg.support ? '<li>Mande o comprovante no WhatsApp. O acesso é liberado depois da conferência.</li>' : ''}</ol><p class="msg">${esc(code)}</p><div class="actions"><button class="btn" type="button" data-copy="${esc(code)}">Copiar código Pix</button>${cfg.support ? `<a class="btn ghost" href="${esc(wa(cfg, `Oi! Paguei o Retoma por Pix. Meu e-mail de acesso é ${user.email}. Segue o comprovante.`))}" target="_blank" rel="noopener">Mandar comprovante</a>` : ''}</div>`
+    : /^https:\/\//.test(cfg.payUrl) ? `<a class="btn" href="${esc(cfg.payUrl)}" rel="noopener">Assinar por R$ ${esc(cfg.price)}/mês</a>`
     : cfg.support ? `<a class="btn" href="https://wa.me/${esc(cfg.support)}" rel="noopener">Assinar pelo WhatsApp</a>` : '<p class="muted">As assinaturas ainda não foram abertas.</p>';
   return page('Conta', `<h1>Conta</h1>${err(error)}${ok ? `<p class="alert good" role="status">${esc(ok)}</p>` : ''}
   <section class="card"><h2>Plano</h2><p>${active ? `Acesso liberado até ${brDate(user.paid_until)}.` : `Acesso encerrado em ${brDate(user.paid_until)}. Você ainda pode ver e exportar tudo.`}</p>${pay}</section>
@@ -176,7 +180,7 @@ const privacy = (cfg, user) => page('Privacidade', `<section class="narrow prose
 
 const terms = (cfg, user) => page('Termos', `<section class="narrow prose"><h1>Termos de uso</h1>
   <h2>O serviço</h2><p>O Retoma cria orçamentos por link e lembra quem chamar. Ele não envia mensagens sozinho, não emite nota fiscal e não recebe pagamentos do seu cliente.</p>
-  <h2>Teste e preço</h2><p>O teste dura 14 dias. Depois, o plano custa R$ ${esc(cfg.price)} por mês. Sem assinatura, você continua vendo e exportando seus dados.</p>
+  <h2>Teste e preço</h2><p>O teste dura 14 dias. Depois, o plano custa R$ ${esc(cfg.price)} por mês, sem renovação automática no Pix: você paga quando quiser continuar. O acesso é liberado depois da conferência do pagamento. Sem assinatura, você continua vendo e exportando seus dados.</p>
   <h2>Sua parte</h2><p>Os valores e as condições do orçamento são de sua responsabilidade. Use só contatos de quem pediu orçamento a você.</p>
   <h2>Aprovação</h2><p>A aprovação registra nome, data e hora informados por quem abriu o link. Ela não confere a identidade da pessoa.</p>
   <h2>Cancelamento</h2><p>Você pode cancelar quando quiser. Fale com a gente: ${contact(cfg)}.</p></section>`, { user });

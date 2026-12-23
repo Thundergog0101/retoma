@@ -125,4 +125,15 @@ async function checkPassword(p, stored) {
 const newToken = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
-module.exports = { UserError, today, addDays, isDate, brDate, money, parseDecimal, parsePhone, text, parseQuote, nextContact, isExpired, message, waLink, hashPassword, checkPassword, newToken, sha };
+// Static Pix "copia e cola" (BR Code, Banco Central): id + length + value, closed by a CRC16.
+function pixCode({ key, name, city, cents, txid = '***' }) {
+  const plain = (s, max) => String(s).normalize('NFD').replace(/[^\x20-\x7e]/g, '').trim().slice(0, max).trim();
+  const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const body = f('00', '01') + f('26', f('00', 'br.gov.bcb.pix') + f('01', key)) + f('52', '0000') + f('53', '986')
+    + (cents ? f('54', (cents / 100).toFixed(2)) : '') + f('58', 'BR') + f('59', plain(name, 25)) + f('60', plain(city, 15)) + f('62', f('05', txid)) + '6304';
+  let crc = 0xffff;
+  for (const ch of Buffer.from(body)) { crc ^= ch << 8; for (let i = 0; i < 8; i++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xffff; }
+  return body + crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+module.exports = { pixCode, UserError, today, addDays, isDate, brDate, money, parseDecimal, parsePhone, text, parseQuote, nextContact, isExpired, message, waLink, hashPassword, checkPassword, newToken, sha };

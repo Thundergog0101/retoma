@@ -5,10 +5,10 @@ const { createApp } = require('../src/server');
 const { openDb } = require('../src/db');
 
 const DAY = 864e5;
-async function start(t) {
+async function start(t, extra = {}) {
   let now = new Date('2026-12-23T15:00:00Z');
   const db = openDb(':memory:');
-  const { server } = createApp({ db, clock: () => now, baseUrl: 'http://app.test' });
+  const { server } = createApp({ db, clock: () => now, baseUrl: 'http://app.test', ...extra });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   t.after(() => { server.closeAllConnections(); server.close(); db.close(); });
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -255,4 +255,23 @@ test('busca ignora acento e maiúscula; app instalável; URL torta não dá 500'
   for (const s of ['joao', 'JOÃO', 'instalacao']) assert.match((await u('/orcamentos?q=' + encodeURIComponent(s))).text, /João Lima/);
   for (const p of ['/manifest.webmanifest', '/sw.js', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/icon-mask-512.png', '/instalar', '/offline']) assert.equal((await guest(p)).status, 200, p);
   assert.equal((await guest('//')).status, 400);
+});
+
+test('Pix copia e cola segue o padrão do Banco Central', async (t) => {
+  // Example published in the BR Code manual.
+  assert.equal(c.pixCode({ key: '123e4567-e12b-12d1-a456-426655440000', name: 'Fulano de Tal', city: 'BRASILIA' }),
+    '00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D');
+  assert.match(c.pixCode({ key: 'a@a.com', name: 'João da Conceição', city: 'São Paulo', cents: 3900, txid: 'RETOMA7' }), /540539\.00.*5917Joao da Conceicao6009Sao Paulo62110507RETOMA76304[0-9A-F]{4}$/);
+  const db = openDb(':memory:');
+  assert.throws(() => createApp({ db, baseUrl: 'http://app.test', pix: { key: 'a@a.com' } }), /PIX_NAME/);
+  db.close();
+});
+
+test('tela da conta mostra o Pix da pessoa e o WhatsApp de atendimento', async (t) => {
+  const { client, account } = await start(t, { support: '5511900000000', pix: { key: 'pix@retoma.test', name: 'Retoma Teste', city: 'Sao Paulo' } });
+  const u = await account('a@a.com');
+  const page = (await u('/conta')).text;
+  assert.match(page, /pix@retoma\.test.*540539\.00.*RETOMA1/s);
+  assert.match(page, /Mandar comprovante/);
+  assert.match((await client()('/')).text, /wa\.me\/5511900000000\?text=/);
 });
