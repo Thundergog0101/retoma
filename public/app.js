@@ -8,8 +8,8 @@
     if (t.dataset.confirm && !confirm(t.dataset.confirm)) return e.preventDefault();
     if (t.dataset.copy) {
       const label = t.textContent;
-      try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'Link copiado'; }
-      catch { prompt('Copie o link:', t.dataset.copy); }
+      try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'Copiado'; }
+      catch { prompt('Copie:', t.dataset.copy); }
       setTimeout(() => { t.textContent = label; }, 2000);
     }
   });
